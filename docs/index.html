@@ -8,244 +8,311 @@
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2/plotly.min.js"></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" />
 <style>
+  /* Layout and type match the K1C NAEP explorer (kidsfirstchicago.shinyapps.io/naep). */
   :root {
     color-scheme: light;
-    --bg: #f2f2f2;
+    --font: Montserrat, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --bg: #f7f9f7;
     --surface: #ffffff;
-    --surface-2: #eef4ef;
+    --surface-2: #f4f7f5;
     --text: #222222;
+    --text-strong: #2d3748;
     --text-muted: #4a5568;
-    --border: #dde4dd;
+    --text-faint: #a0aec0;
+    --border: #e2e8f0;
+    --tab-border: #dee2e6;
     --primary: #1b4d25;
     --primary-dark: #123318;
     --primary-mid: #2c8c4c;
-    --primary-wash: #e7f1ea;
+    --primary-wash: #e8f5ee;
+    --primary-wash-border: #bbe3cc;
     --decline: #9a988c;
     --decline-strong: #7c7a6e;
     --growth: #1b4d25;
     --no-data: #e4e2d2;
-    --shadow: 0 1px 2px rgba(20,40,25,0.06), 0 10px 24px -14px rgba(20,40,25,0.18);
     --series-1: #1d5521; --series-2: #b4842a; --series-3: #1a8f6b; --series-4: #c15a2e;
     --series-5: #5c4fae; --series-6: #b85d84; --series-7: #2b6fa0; --series-8: #a13f3d;
   }
-  * { box-sizing: border-box; }
-  html { background: var(--bg); }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: Arial, system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  h1, h2, h3 { font-family: Arial, sans-serif; font-weight: 900; letter-spacing: -0.01em; margin: 0; }
-  .label-font { font-family: Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.04em; }
+  * { box-sizing: border-box; font-family: var(--font); }
+  html, body { background: var(--bg); }
+  body { margin: 0; color: var(--text); font-size: 15px; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { margin: 0; }
   a { color: var(--primary); }
 
+  .app { max-width: 1440px; margin: 0 auto; padding: 12px 12px 0; }
+
   /* Header */
-  .site-header {
-    position: sticky; top: 0; z-index: 40; background: var(--primary);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  .title-header {
+    background: var(--primary); color: #fff; padding: 16px 24px; margin-bottom: 20px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
   }
-  .site-header-inner {
-    max-width: 1180px; margin: 0 auto; padding: 16px 20px;
-    display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  .title-brand { display: flex; align-items: center; gap: 12px; }
+  .title-brand img { width: 44px; height: 44px; border-radius: 50%; display: block; }
+  .title-header h2 { font-size: 18px; font-weight: 700; }
+  .header-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .data-badge { font-size: 10px; background: rgba(255,255,255,0.15); padding: 3px 8px; border-radius: 10px; white-space: nowrap; }
+  .btn-howto {
+    background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+    font-size: 12px; font-weight: 600; border-radius: 4px; padding: 6px 12px; text-decoration: none;
+    text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap;
   }
-  .brand { font-family: Arial, sans-serif; font-weight: 800; letter-spacing: 0.01em; font-size: 1rem; color: #fff; white-space: nowrap; }
-  .header-badge {
-    font-family: Arial, sans-serif; font-size: 0.72rem; font-weight: 600; color: #fff;
-    background: rgba(255,255,255,0.15); border-radius: 999px; padding: 5px 12px; white-space: nowrap;
-  }
-  .search-wrap { position: relative; width: 100%; max-width: 320px; }
-  .search-wrap-inline { max-width: 480px; }
-  .search-input {
-    width: 100%; font: inherit; font-size: 0.94rem; color: var(--text);
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-    padding: 11px 12px 11px 36px;
-  }
-  .search-input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
-  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-muted); pointer-events: none; }
-  .search-results {
-    position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--surface);
-    border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); overflow: hidden;
-    max-height: 320px; overflow-y: auto; display: none; z-index: 50;
-  }
-  .search-results.open { display: block; }
-  .search-result-item { padding: 9px 12px; font-size: 0.86rem; cursor: pointer; border-bottom: 1px solid var(--border); }
-  .search-result-item:last-child { border-bottom: none; }
-  .search-result-item:hover, .search-result-item.hi { background: var(--primary-wash); }
-  .search-result-sub { font-size: 0.76rem; color: var(--text-muted); margin-top: 1px; }
-  .search-empty { padding: 10px 12px; font-size: 0.82rem; color: var(--text-muted); }
-
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 72px; }
-
-  .eyebrow {
-    font-family: Arial, sans-serif; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.76rem;
-    color: var(--primary); margin: 0 0 8px; display: flex; align-items: center; gap: 8px;
-  }
-  .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 2px; background: var(--primary); display: inline-block; }
-
-  .intro { margin-bottom: 22px; }
-  h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); margin: 0 0 10px; line-height: 1.12; }
-  .subtitle { color: var(--text-muted); font-size: 1rem; margin: 0; max-width: 70ch; line-height: 1.55; }
-  .meta { color: var(--text-muted); font-size: 0.78rem; margin-top: 14px; }
-
-  /* Hero stat row */
-  .hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 22px 0 30px; }
-  .hero-stat {
-    background: var(--surface); color: var(--text); border: 1px solid var(--border);
-    border-top: 3px solid var(--primary); box-shadow: var(--shadow); border-radius: 10px; padding: 18px 20px;
-  }
-  .hero-stat .value { font-family: Arial, sans-serif; font-weight: 900; font-size: 1.9rem; line-height: 1; letter-spacing: -0.01em; color: var(--primary); }
-  .hero-stat .label { font-size: 0.82rem; margin-top: 8px; opacity: 1; line-height: 1.35; color: var(--text-muted); }
+  .btn-howto:hover { background: rgba(255,255,255,0.22); color: #fff; }
 
   /* Tabs */
-  .tabbar { display: flex; gap: 6px; margin-bottom: 26px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tabbar { display: flex; align-items: flex-end; gap: 2px; margin-bottom: 24px; border-bottom: 1px solid var(--tab-border); overflow-x: auto; }
   .tab-btn {
-    appearance: none; cursor: pointer;
-    font-family: Arial, sans-serif; font-weight: 600; letter-spacing: 0.01em;
-    font-size: 0.92rem; color: var(--primary); padding: 10px 18px; white-space: nowrap;
-    background: var(--surface); border: 1px solid var(--border); border-bottom: none;
-    border-radius: 8px 8px 0 0; margin-bottom: -1px;
+    appearance: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--primary);
+    padding: 8px 16px; white-space: nowrap; background: transparent;
+    border: 1px solid var(--tab-border); border-bottom: none; border-radius: 6px 6px 0 0; margin-bottom: -1px;
   }
   .tab-btn:hover { background: var(--primary-wash); }
-  .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .tab-btn.active { background: var(--primary-mid); color: #fff; border-color: var(--primary-mid); padding-bottom: 14px; }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
-  .card { background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow); border-radius: 10px; padding: 22px 22px 18px; margin-bottom: 20px; }
-  .card h2 { font-size: 1.05rem; margin: 0 0 3px; }
-  .card .note { font-size: 0.8rem; color: var(--text-muted); margin: 4px 0 10px; max-width: 68ch; }
-  .card-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 4px 0 14px; }
-  .plot { width: 100%; height: 360px; }
-
-  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 0.72rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-  select {
-    font: inherit; font-size: 0.86rem; color: var(--text);
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-    padding: 7px 10px; cursor: pointer; min-width: 150px;
+  /* Overview */
+  .overview-hero {
+    background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--primary);
+    border-radius: 6px; padding: 30px 36px 26px 32px; margin-bottom: 22px; box-shadow: 0 1px 3px rgba(27,77,37,0.06);
   }
-  select:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
-  input[type="range"] { accent-color: var(--primary); width: 160px; }
-  .range-value { font-weight: 700; color: var(--text); font-size: 0.86rem; }
-  .radio-group { display: flex; gap: 2px; background: var(--surface-2); border-radius: 8px; padding: 3px; border: 1px solid var(--border); }
+  .eyebrow {
+    display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--primary-mid); margin: 0 0 12px;
+  }
+  .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--primary-mid); }
+  .overview-lead { font-size: 15px; line-height: 1.65; color: var(--text-muted); margin: 0 0 22px; max-width: 95ch; }
+  .overview-section { margin: 0 0 16px; }
+  .overview-section h3 { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--primary); margin-bottom: 4px; }
+  .overview-section p { font-size: 13.5px; line-height: 1.6; color: var(--text-muted); margin: 0; max-width: 95ch; }
+  .meta { color: var(--text-faint); font-size: 12px; margin: 18px 0 0; }
+  .overview-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .btn-solid, .btn-outline {
+    appearance: none; cursor: pointer; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em;
+    border-radius: 4px; padding: 12px 20px; text-decoration: none;
+  }
+  .btn-solid { background: var(--primary); color: #fff; border: 1px solid var(--primary); }
+  .btn-solid:hover { background: var(--primary-dark); }
+  .btn-outline { background: var(--surface); color: var(--primary); border: 1px solid #cbd5e0; }
+  .btn-outline:hover { background: var(--primary-wash); }
+
+  /* KPI tiles */
+  .hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 0 0 24px; }
+  .hero-stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; }
+  .hero-stat .value { font-weight: 700; font-size: 1.6rem; line-height: 1.1; color: var(--primary); }
+  .hero-stat .label { font-size: 12px; margin-top: 6px; line-height: 1.4; color: var(--text-muted); }
+
+  /* Sidebar + main layout (each analysis tab) */
+  .tab-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 860px) { .tab-layout { grid-template-columns: minmax(0, 1fr); } }
+  .sidebar-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 16px 14px; position: sticky; top: 12px; }
+  @media (max-width: 860px) { .sidebar-panel { position: static; } }
+  .sb-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px; }
+  .sb-section + .sb-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .sb-help { font-size: 11.5px; line-height: 1.5; color: var(--text-faint); margin: 8px 0 0; }
+  .sidebar-panel select { width: 100%; }
+  .sidebar-panel .search-input { padding-left: 32px; }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 16px; margin-bottom: 14px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--text-strong); margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .card .note { font-size: 12px; line-height: 1.5; color: var(--text-muted); margin: 0 0 10px; max-width: 80ch; }
+  .card-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 4px 0 14px; }
+  .plot { width: 100%; height: 380px; }
+
+  /* Form controls */
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+  select {
+    font-size: 14px; color: var(--text); background: var(--surface); border: 1px solid #cbd5e0; border-radius: 4px;
+    padding: 8px 10px; cursor: pointer; min-width: 150px;
+  }
+  select:focus { outline: 2px solid var(--primary-mid); outline-offset: 1px; }
+  .radio-group { display: flex; gap: 2px; background: var(--surface-2); border-radius: 6px; padding: 3px; border: 1px solid var(--border); }
   .radio-group button {
-    appearance: none; border: none; background: none; cursor: pointer; font: inherit;
-    font-size: 0.8rem; font-weight: 600; color: var(--text-muted); padding: 6px 12px; border-radius: 6px;
+    appearance: none; border: none; background: none; cursor: pointer; flex: 1;
+    font-size: 12px; font-weight: 600; color: var(--text-muted); padding: 7px 8px; border-radius: 4px; white-space: nowrap;
   }
   .radio-group button.active { background: var(--primary); color: #fff; }
+  .radio-group.stack { flex-direction: column; }
+  .radio-group.stack button { text-align: left; padding: 8px 10px; }
 
-  /* Tab A layout */
-  .changing-layout { display: grid; grid-template-columns: 210px 1fr; gap: 22px; align-items: start; }
-  @media (max-width: 720px) { .changing-layout { grid-template-columns: 1fr; } }
-  .group-list { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 76px; }
+  /* Group list (Enrollment Trends) */
+  .group-list { display: flex; flex-direction: column; gap: 2px; }
   .group-list button {
     appearance: none; text-align: left; border: 1px solid transparent; background: none; cursor: pointer;
-    font: inherit; font-size: 0.88rem; color: var(--text); padding: 10px 12px; border-radius: 8px;
+    font-size: 13.5px; color: var(--text); padding: 8px 10px; border-radius: 4px;
   }
   .group-list button:hover { background: var(--surface-2); }
-  .group-list button.active { background: var(--primary-wash); color: var(--primary); font-weight: 700; border-color: var(--border); }
+  .group-list button.active { background: var(--primary-wash); color: var(--primary); font-weight: 700; border-color: var(--primary-wash-border); }
+  .group-list .group-heading {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--text-faint); padding: 12px 10px 4px; cursor: default; user-select: none;
+  }
+  .group-list button.sub { padding-left: 20px; }
 
+  /* Search */
+  .search-wrap { position: relative; width: 100%; }
+  .search-input {
+    width: 100%; font-size: 14px; color: var(--text); background: var(--surface);
+    border: 1px solid #cbd5e0; border-radius: 4px; padding: 9px 10px 9px 34px;
+  }
+  .search-input:focus { outline: 2px solid var(--primary-mid); outline-offset: 1px; }
+  .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-muted); pointer-events: none; }
+  .search-results {
+    position: absolute; top: calc(100% + 6px); left: 0; width: max(100%, 340px); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 10px 24px -12px rgba(20,40,25,0.25);
+    max-height: 340px; overflow-y: auto; display: none; z-index: 50;
+  }
+  .search-results.open { display: block; }
+  .search-result-item { padding: 9px 12px; font-size: 13px; cursor: pointer; border-bottom: 1px solid var(--border); }
+  .search-result-item:last-child { border-bottom: none; }
+  .search-result-item:hover, .search-result-item.hi { background: var(--primary-wash); }
+  .search-result-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
+  .search-empty { padding: 10px 12px; font-size: 12.5px; color: var(--text-muted); }
+
+  /* Data tables */
   details.data-expander { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
-  details.data-expander summary { cursor: pointer; font-size: 0.86rem; font-weight: 600; color: var(--primary); list-style: none; display: flex; align-items: center; gap: 6px; }
+  details.data-expander summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--primary); list-style: none; display: flex; align-items: center; gap: 6px; }
   details.data-expander summary::-webkit-details-marker { display: none; }
   details.data-expander summary::before { content: "▸"; font-size: 0.7rem; transition: transform 0.15s; }
   details.data-expander[open] summary::before { transform: rotate(90deg); }
   details.data-expander .table-toolbar { margin-top: 12px; }
-
   .table-toolbar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
   .download-btn {
-    appearance: none; cursor: pointer; font: inherit; display: inline-flex; align-items: center; gap: 6px;
-    font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px;
+    appearance: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 600; color: var(--text-muted);
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 6px 12px;
   }
   .download-btn:hover { color: var(--primary); background: var(--primary-wash); }
   .download-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
   .table-wrap { overflow-x: auto; border-top: 1px solid var(--border); }
-  table.data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   table.data-table th, table.data-table td { text-align: right; padding: 8px 10px; white-space: nowrap; }
   table.data-table th:first-child, table.data-table td:first-child { text-align: left; }
-  table.data-table thead th { color: var(--text-muted); font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; border-bottom: 1px solid var(--border); }
+  table.data-table thead th { color: var(--text-muted); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; border-bottom: 1px solid var(--border); }
   table.data-table tbody tr:hover { background: var(--surface-2); }
   table.data-table tbody td { border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
   table.data-table tbody td.pos { color: var(--growth); }
   table.data-table tbody td.neg { color: var(--decline-strong); }
   table.data-table tbody tr.clickable { cursor: pointer; }
 
-  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0 0 20px; }
-  .stat-tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
-  .stat-tile .label { color: var(--text-muted); font-size: 0.76rem; margin-bottom: 6px; }
-  .stat-tile .value { font-size: 1.4rem; font-weight: 700; }
+  /* Stat tiles */
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px; }
+  .stat-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 14px 16px; }
+  .stat-tile .label { color: var(--text-muted); font-size: 11.5px; margin-bottom: 6px; }
+  .stat-tile .value { font-size: 1.35rem; font-weight: 700; }
   .stat-tile .value.neg { color: var(--decline-strong); }
   .stat-tile .value.pos { color: var(--growth); }
 
-  /* Map legend */
-  .map-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 0.78rem; color: var(--text-muted); margin: 0 0 10px; }
+  /* Map */
+  .map-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 12px; color: var(--text-muted); margin: 0 0 10px; }
   .map-legend .swatch { display: inline-flex; align-items: center; gap: 6px; }
   .map-legend .swatch i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
-
   .area-detail { margin-top: 14px; }
-  .area-detail h3 { font-size: 0.95rem; margin-bottom: 8px; }
+  .area-detail h3 { font-size: 13px; font-weight: 600; color: var(--text-strong); margin-bottom: 8px; }
 
-  /* Tab C */
-  .school-cards { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  /* School view */
+  .school-cards { display: grid; grid-template-columns: 1fr; gap: 0; }
   .school-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
-  .school-header h2 { font-size: 1.3rem; }
-  .compare-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .school-header h2 { font-size: 18px; font-weight: 700; color: var(--primary); }
+  .compare-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   @media (max-width: 640px) { .compare-tiles { grid-template-columns: 1fr; } }
 
-  footer { color: var(--text-muted); font-size: 0.8rem; margin-top: 40px; border-top: 1px solid var(--border); padding-top: 18px; }
-  footer .credits { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-bottom: 8px; }
-  footer a { color: var(--text-muted); text-decoration: none; border-bottom: 1px solid var(--border); }
-  footer a:hover { color: var(--primary); border-color: var(--primary); }
-  footer .dot { opacity: 0.5; }
-  footer .sources { font-size: 0.74rem; line-height: 1.6; }
+  /* Footer */
+  .app-footer { font-size: 11px; color: var(--text-faint); text-align: center; padding: 22px 10px 30px; line-height: 1.7; }
+  .app-footer a { color: #718096; text-decoration: none; border-bottom: 1px solid var(--border); }
+  .app-footer a:hover { color: var(--primary); border-color: var(--primary); }
+  .app-footer .dot { opacity: 0.6; margin: 0 4px; }
 
-  .status { color: var(--text-muted); font-size: 0.85rem; padding: 60px 0; text-align: center; }
+  .status { color: var(--text-muted); font-size: 13px; padding: 60px 0; text-align: center; }
 </style>
 </head>
 <body>
-<div class="site-header">
-  <div class="site-header-inner">
-    <div class="brand">Kids First Chicago &middot; District Data</div>
-    <span class="header-badge" id="header-badge" style="display:none;"></span>
+<div class="app">
+  <div class="title-header">
+    <div class="title-brand">
+      <img src="assets/k1c-logo.png" alt="Kids First Chicago" onerror="this.onerror=null; this.src='https://kidsfirstchicago.shinyapps.io/naep/K1C_Logo_FINAL1.png';" />
+      <h2>CPS Enrollment Dashboard</h2>
+    </div>
+    <div class="header-btns">
+      <span class="data-badge" id="header-badge" style="display:none;"></span>
+      <a class="btn-howto" href="#about-data">About the data &#9656;</a>
+    </div>
   </div>
-</div>
-
-<div class="wrap">
-  <div class="intro">
-    <p class="eyebrow">District Overview</p>
-    <h1>Chicago Public Schools Enrollment</h1>
-    <p class="subtitle">Enrollment, race/ethnicity, English learner / IEP / low-income, and school-level decline trends &mdash; rebuilt automatically from CPS's public demographic reports as soon as new ones are released.</p>
-    <p class="meta" id="meta">Loading&hellip;</p>
-  </div>
-
-  <div class="hero-stats" id="hero-stats"></div>
 
   <div id="content" style="display:none;">
     <div class="tabbar" id="tabbar">
-      <button class="tab-btn active" data-tab="changing">Enrollment Trends</button>
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="changing">Enrollment Trends</button>
       <button class="tab-btn" data-tab="losing">Geographic Trends</button>
       <button class="tab-btn" data-tab="school">School-level Trends</button>
     </div>
 
-    <!-- TAB A: HOW IS CPS CHANGING -->
-    <section class="tab-panel active" id="panel-changing">
-      <div class="changing-layout">
-        <nav class="group-list label-font" id="group-list" style="font-family:Arial,sans-serif; text-transform:none; letter-spacing:normal;">
-          <button data-group="all" class="active">All students</button>
-          <button data-group="race">Race / ethnicity</button>
-          <button data-group="el">English learners</button>
-          <button data-group="iep">Students with IEPs</button>
-          <button data-group="lowincome">Low income</button>
-        </nav>
+    <!-- OVERVIEW -->
+    <section class="tab-panel active" id="panel-overview">
+      <div class="overview-hero">
+        <p class="eyebrow">District Overview</p>
+        <p class="overview-lead">This dashboard tracks enrollment in Chicago Public Schools: how many students CPS serves, who they are, and which schools and neighborhoods are gaining or losing students. It is rebuilt automatically from CPS's public demographic reports as soon as new ones are released.</p>
+        <div class="hero-stats" id="hero-stats"></div>
+        <div class="overview-section">
+          <h3>Enrollment Trends</h3>
+          <p>District enrollment since 2016&ndash;17, by grade band, by student group (race/ethnicity, English learners, students with IEPs, low income), and by school governance, type, and network.</p>
+        </div>
+        <div class="overview-section">
+          <h3>Geographic Trends</h3>
+          <p>Compare any two school years to see where enrollment grew or fell, by community area, network, Elected School Board district, or individual school.</p>
+        </div>
+        <div class="overview-section">
+          <h3>School-level Trends</h3>
+          <p>Look up any school for its enrollment trend, student mix, FY2027 budget, and how it compares to its network and community area.</p>
+        </div>
+        <p class="meta" id="meta">Loading&hellip;</p>
+        <div class="overview-actions">
+          <button type="button" class="btn-solid" data-goto="changing">Start with trends</button>
+          <button type="button" class="btn-outline" data-goto="school">Find a school</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB A: ENROLLMENT TRENDS -->
+    <section class="tab-panel" id="panel-changing">
+      <div class="tab-layout">
+        <aside class="sidebar-panel">
+          <div class="sb-section">
+            <span class="sb-label">Group</span>
+            <nav class="group-list" id="group-list">
+              <button data-group="all" class="active">All Students</button>
+              <div class="group-heading" role="presentation">Student Groups</div>
+              <button data-group="race" class="sub">Race/Ethnicity</button>
+              <button data-group="el" class="sub">English Learners</button>
+              <button data-group="iep" class="sub">Students with IEPs</button>
+              <button data-group="lowincome" class="sub">Low Income</button>
+              <div class="group-heading" role="presentation">Schools</div>
+              <button data-group="governance" class="sub">Governance</button>
+              <button data-group="schooltype" class="sub">School Type</button>
+              <button data-group="network" class="sub">Network</button>
+            </nav>
+          </div>
+          <div class="sb-section">
+            <span class="sb-label">Show as</span>
+            <span class="radio-group" id="mode-toggle">
+              <button type="button" data-mode="count" class="active">Count</button>
+              <button type="button" data-mode="share">Share</button>
+              <button type="button" data-mode="change">% Change</button>
+            </span>
+          </div>
+          <div class="sb-section" id="network-pick-wrap" style="display:none;">
+            <label class="sb-label" for="network-pick">Network</label>
+            <select id="network-pick"></select>
+          </div>
+        </aside>
         <div>
           <div class="card">
-            <div class="card-controls">
-              <span class="radio-group" id="mode-toggle">
-                <button type="button" data-mode="count" class="active">Count</button>
-                <button type="button" data-mode="share">Share</button>
-                <button type="button" data-mode="change">% Change</button>
-              </span>
-            </div>
+            <h3 class="card-title" id="group-title">All Students</h3>
+            <p class="note" id="group-note" style="display:none;"></p>
             <div class="plot" id="group-chart"></div>
             <details class="data-expander" id="group-data-expander">
               <summary>View data table</summary>
@@ -257,102 +324,111 @@
       </div>
     </section>
 
-    <!-- TAB B: WHICH SCHOOLS ARE LOSING STUDENTS -->
+    <!-- TAB B: GEOGRAPHIC TRENDS -->
     <section class="tab-panel" id="panel-losing">
-      <div class="card">
-        <h2>Compare two school years</h2>
-        <p class="note">Every CPS school's total enrollment, base year vs. compare year. Covers school years where the raw report's per-school layout could be parsed automatically (2016&ndash;2017 onward).</p>
-        <div class="card-controls">
-          <label class="field">Base year<select id="dec-base"></select></label>
-          <label class="field">Compare to<select id="dec-compare"></select></label>
-        </div>
-      </div>
-      <div class="stat-row" id="dec-stats"></div>
-      <div class="card">
-        <h2>Where the declines are</h2>
-        <p class="note">Shade tracks the size of the change. Click an area for its schools. <span id="dec-map-coverage"></span></p>
-        <div class="card-controls">
-          <label class="field">Group by
-            <span class="radio-group" id="dec-map-groupby">
+      <div class="tab-layout">
+        <aside class="sidebar-panel">
+          <div class="sb-section">
+            <label class="sb-label" for="dec-base">Base year</label>
+            <select id="dec-base"></select>
+            <label class="sb-label" for="dec-compare" style="margin-top:14px;">Compare to</label>
+            <select id="dec-compare"></select>
+            <p class="sb-help">Every CPS school's total enrollment, base year vs. compare year. Covers school years where the raw report's per-school layout could be parsed automatically (2016&ndash;17 onward).</p>
+          </div>
+          <div class="sb-section">
+            <span class="sb-label">Group map by</span>
+            <span class="radio-group stack" id="dec-map-groupby">
               <button type="button" data-val="community_area" class="active">Community Area</button>
               <button type="button" data-val="network">Network</button>
               <button type="button" data-val="esb">ESB District</button>
               <button type="button" data-val="school">School</button>
             </span>
-          </label>
+          </div>
+        </aside>
+        <div>
+          <div class="stat-row" id="dec-stats"></div>
+          <div class="card">
+            <h3 class="card-title">Where the declines are</h3>
+            <p class="note">Shade tracks the size of the change. Click an area for its schools. <span id="dec-map-coverage"></span></p>
+            <div class="map-legend" id="map-legend">
+              <span class="swatch"><i style="background:var(--decline-strong)"></i> Decline</span>
+              <span class="swatch"><i style="background:#f2f1e9"></i> No change</span>
+              <span class="swatch"><i style="background:var(--growth)"></i> Growth</span>
+              <span class="swatch"><i style="background:var(--no-data)"></i> No data</span>
+            </div>
+            <div id="dec-map" style="height:500px; border-radius:4px; overflow:hidden; border:1px solid var(--border); background:#fbfbfa;"></div>
+            <div class="area-detail" id="area-detail"></div>
+            <div class="area-detail" id="no-boundary-wrap" style="display:none;">
+              <h3>Schools without a mapped location</h3>
+              <p class="note">These schools don't have a location in CPS's published data, so they're listed here instead of shown as a dot on the map.</p>
+              <div class="table-wrap" id="no-boundary-table"></div>
+            </div>
+          </div>
+          <div class="card">
+            <h3 class="card-title" id="dec-table-title">All schools</h3>
+            <div class="table-toolbar"><button type="button" class="download-btn" id="dec-table-dl"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 12.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1" stroke-linecap="round" stroke-linejoin="round"/></svg>Download CSV</button></div>
+            <div class="table-wrap" id="dec-table"></div>
+          </div>
         </div>
-        <div class="map-legend" id="map-legend">
-          <span class="swatch"><i style="background:var(--decline-strong)"></i> Decline</span>
-          <span class="swatch"><i style="background:#f2f1e9"></i> No change</span>
-          <span class="swatch"><i style="background:var(--growth)"></i> Growth</span>
-          <span class="swatch"><i style="background:var(--no-data)"></i> No data</span>
-        </div>
-        <div id="dec-map" style="height:480px; border-radius:10px; overflow:hidden; border:1px solid var(--border); background:#fbfbfa;"></div>
-        <div class="area-detail" id="area-detail"></div>
-        <div class="area-detail" id="no-boundary-wrap" style="display:none;">
-          <h3>Schools without a mapped location</h3>
-          <p class="note">These schools don't have a location in CPS's published data, so they're listed here instead of shown as a dot on the map.</p>
-          <div class="table-wrap" id="no-boundary-table"></div>
-        </div>
-      </div>
-      <div class="card">
-        <h2 id="dec-table-title">All schools</h2>
-        <div class="table-toolbar"><button type="button" class="download-btn" id="dec-table-dl"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2.5v7.5m0 0-3-3m3 3 3-3M2.5 12.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1" stroke-linecap="round" stroke-linejoin="round"/></svg>Download CSV</button></div>
-        <div class="table-wrap" id="dec-table"></div>
       </div>
     </section>
 
-    <!-- TAB C: SCHOOL VIEW -->
+    <!-- TAB C: SCHOOL-LEVEL TRENDS -->
     <section class="tab-panel" id="panel-school">
-      <div class="card">
-        <h2>Find a school</h2>
-        <div class="search-wrap search-wrap-inline">
-          <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6.5"/><path d="M17.5 17.5 13.5 13.5" stroke-linecap="round"/></svg>
-          <input type="text" id="school-search" class="search-input" placeholder="Search by school name&hellip;" autocomplete="off" />
-          <div class="search-results" id="school-search-results"></div>
-        </div>
-      </div>
-      <div id="school-empty" class="card"><p class="note">Search for a school above, or click one on the map in &ldquo;Geographic Trends&rdquo;, to see its enrollment trend, student mix, and how it compares to its network and community area.</p></div>
-      <div id="school-content" style="display:none;">
-        <div class="school-cards">
-          <div class="card">
-            <div class="school-header"><h2 id="school-name"></h2></div>
-            <p class="note" id="school-sub"></p>
+      <div class="tab-layout">
+        <aside class="sidebar-panel">
+          <div class="sb-section">
+            <label class="sb-label" for="school-search">School</label>
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="9" r="6.5"/><path d="M17.5 17.5 13.5 13.5" stroke-linecap="round"/></svg>
+              <input type="text" id="school-search" class="search-input" placeholder="Search by name&hellip;" autocomplete="off" />
+              <div class="search-results" id="school-search-results"></div>
+            </div>
+            <p class="sb-help">You can also click any school on the map in Geographic Trends.</p>
           </div>
-          <div class="card" id="school-budget-card">
-            <h2>FY2027 budget</h2>
-            <div id="school-budget"></div>
-          </div>
-          <div class="card">
-            <h2>Enrollment trend</h2>
-            <div class="plot" id="school-line"></div>
-            <div class="plot" id="school-yoy" style="height:260px; margin-top:8px;"></div>
-          </div>
-          <div class="card">
-            <h2>Student mix</h2>
-            <div id="school-mix"></div>
-          </div>
-          <div class="card">
-            <h2>Compared to its network and community area</h2>
-            <div class="compare-tiles" id="school-compare"></div>
+        </aside>
+        <div>
+          <div id="school-empty" class="card"><p class="note" style="margin:0;">Search for a school to see its enrollment trend, student mix, and how it compares to its network and community area.</p></div>
+          <div id="school-content" style="display:none;">
+            <div class="school-cards">
+              <div class="card">
+                <div class="school-header"><h2 id="school-name"></h2></div>
+                <p class="note" id="school-sub" style="margin:0;"></p>
+              </div>
+              <div class="card" id="school-budget-card">
+                <h3 class="card-title">FY2027 budget</h3>
+                <div id="school-budget"></div>
+              </div>
+              <div class="card">
+                <h3 class="card-title">Enrollment trend</h3>
+                <div class="plot" id="school-line"></div>
+                <div class="plot" id="school-yoy" style="height:260px; margin-top:8px;"></div>
+              </div>
+              <div class="card">
+                <h3 class="card-title">Student mix</h3>
+                <div id="school-mix"></div>
+              </div>
+              <div class="card">
+                <h3 class="card-title">Compared to its network and community area</h3>
+                <div class="compare-tiles" id="school-compare"></div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
-
   </div>
 
   <div class="status" id="status">Loading data&hellip;</div>
 
-  <footer>
-    <div class="credits">
-      <span>Source: <a href="https://www.cps.edu/about/district-data/demographics/" target="_blank" rel="noopener">CPS District Data &ndash; Demographics</a></span>
-      <span class="dot">&middot;</span>
-      <span>Auto-updated weekly via GitHub Actions</span>
-      <span class="dot">&middot;</span>
-      <span><a href="https://github.com/mariamraheem/cps-enrollment-dashboard" target="_blank" rel="noopener">View source</a></span>
+  <footer class="app-footer" id="about-data">
+    <div>
+      &copy; 2026 Kids First Chicago<span class="dot">&middot;</span>
+      Source: <a href="https://www.cps.edu/about/district-data/demographics/" target="_blank" rel="noopener">CPS District Data &ndash; Demographics</a><span class="dot">&middot;</span>
+      Auto-updated weekly via GitHub Actions<span class="dot">&middot;</span>
+      <a href="https://github.com/mariamraheem/cps-enrollment-dashboard" target="_blank" rel="noopener">View source</a>
     </div>
-    <div class="sources">
+    <div>
       Boundaries: <a href="https://data.cityofchicago.org/d/igwz-8jzy" target="_blank" rel="noopener">Community Areas</a> &middot;
       <a href="https://data.cityofchicago.org/d/pnta-kuqa" target="_blank" rel="noopener">Elementary</a> &amp; <a href="https://data.cityofchicago.org/d/aupu-jt2g" target="_blank" rel="noopener">High School Geographic Networks</a> &middot;
       <a href="https://data.cityofchicago.org/d/x72b-38qv" target="_blank" rel="noopener">Elementary</a>, <a href="https://data.cityofchicago.org/d/fyff-53xy" target="_blank" rel="noopener">Middle</a> &amp; <a href="https://data.cityofchicago.org/d/xg7c-d8rm" target="_blank" rel="noopener">High School Attendance Boundaries SY2025&ndash;26</a> (Chicago Data Portal) &middot;
@@ -360,7 +436,6 @@
     </div>
   </footer>
 </div>
-
 <script>
 function cssVar(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 function fmtInt(n) { return n == null || isNaN(n) ? '—' : Math.round(n).toLocaleString('en-US'); }
@@ -377,7 +452,7 @@ function baseLayout(extra) {
   extra = extra || {};
   const base = {
     paper_bgcolor: cssVar('--surface'), plot_bgcolor: cssVar('--surface'),
-    font: { family: 'Arial, system-ui, sans-serif', color: cssVar('--text-muted'), size: 12 },
+    font: { family: 'Montserrat, system-ui, sans-serif', color: cssVar('--text-muted'), size: 12 },
     margin: { l: 52, r: 24, t: 10, b: 36 },
     xaxis: { gridcolor: cssVar('--border'), linecolor: cssVar('--border'), tickfont: { color: cssVar('--text-muted') }, automargin: true },
     yaxis: { gridcolor: cssVar('--border'), linecolor: cssVar('--border'), tickfont: { color: cssVar('--text-muted') }, zerolinecolor: cssVar('--border'), automargin: true },
@@ -496,7 +571,106 @@ const GROUP_DEFS = {
   iep:        { label: 'Students with IEPs', kind: 'single', nKey: 'swd_n', pctKey: 'swd_pct', accent: '--series-7', filter: y => y.swd_pct != null },
   lowincome:  { label: 'Low income', kind: 'single', nKey: 'low_income_n', pctKey: 'low_income_pct', accent: '--series-2', filter: y => y.low_income_pct != null },
 };
-let currentGroup = 'all', currentMode = 'count';
+
+// ---- School-level groupings (Governance, School Type, Network) ----
+// Built by summing schools.json enrollment per year. Each school is labeled with its
+// CURRENT governance / category (school_names.json) and network (school_groups.json),
+// applied to every year; schools CPS no longer lists fall into "Not classified".
+const UNCLASSIFIED = 'Not classified';
+const GOVERNANCE_ORDER = ['District', 'Charter', 'Contract', 'ALOP', 'SAFE'];
+const GOVERNANCE_LABEL = { ALOP: 'ALOP (alternative)', SAFE: 'SAFE (alternative)' };
+const SCHOOL_TYPE_LABEL = { ES: 'Elementary', MS: 'Middle School', HS: 'High School' };
+const SCHOOL_TYPE_ORDER = ['ES', 'MS', 'HS'];
+const SERIES_ACCENTS = ['--series-1', '--series-2', '--series-3', '--series-4', '--series-5', '--series-6', '--series-7', '--series-8'];
+const SCHOOL_GROUP_NOTE = 'Each school is grouped by its current CPS classification, applied to all years. Schools that have since closed are shown as “Not classified.”';
+
+function schoolCategory(groupKey, sid) {
+  const id = String(sid);
+  if (groupKey === 'governance') return (SCHOOL_NAMES[id] && SCHOOL_NAMES[id].governance) || UNCLASSIFIED;
+  if (groupKey === 'schooltype') return (SCHOOL_NAMES[id] && SCHOOL_NAMES[id].primary_category) || UNCLASSIFIED;
+  if (groupKey === 'network') return (GROUPS && GROUPS[id] && GROUPS[id].network) || UNCLASSIFIED;
+  return UNCLASSIFIED;
+}
+
+function networkSortKey(net) {
+  const m = /^Network (\d+)$/.exec(net);
+  if (m) return [0, +m[1], net];
+  if (net === UNCLASSIFIED) return [2, 0, net];
+  return [1, 0, net];
+}
+
+function categoryOrder(groupKey, cats) {
+  const list = [...cats];
+  if (groupKey === 'governance') {
+    const rank = c => { const i = GOVERNANCE_ORDER.indexOf(c); return i < 0 ? (c === UNCLASSIFIED ? 99 : 50) : i; };
+    return list.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  }
+  if (groupKey === 'schooltype') {
+    const rank = c => { const i = SCHOOL_TYPE_ORDER.indexOf(c); return i < 0 ? (c === UNCLASSIFIED ? 99 : 50) : i; };
+    return list.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  }
+  return list.sort((a, b) => {
+    const ka = networkSortKey(a), kb = networkSortKey(b);
+    return ka[0] - kb[0] || ka[1] - kb[1] || ka[2].localeCompare(kb[2]);
+  });
+}
+
+function categoryLabel(groupKey, cat) {
+  if (cat === UNCLASSIFIED) return cat;
+  if (groupKey === 'governance') return GOVERNANCE_LABEL[cat] || cat;
+  if (groupKey === 'schooltype') return SCHOOL_TYPE_LABEL[cat] || cat;
+  return networkLabel(cat);
+}
+
+const _schoolGroupCache = {};
+function buildSchoolGroup(groupKey) {
+  if (_schoolGroupCache[groupKey]) return _schoolGroupCache[groupKey];
+  const byYear = {};
+  const cats = new Set();
+  SCHOOLS.years.forEach(yr => { byYear[yr] = { school_year: yr, total: 0 }; });
+  SCHOOLS.schools.forEach(r => {
+    const row = byYear[r.year];
+    if (!row || r.total == null) return;
+    const cat = schoolCategory(groupKey, r.school_id);
+    cats.add(cat);
+    const key = 'cat_' + cat;
+    row[key] = (row[key] || 0) + r.total;
+    row.total += r.total;
+  });
+  const ordered = categoryOrder(groupKey, cats);
+  const series = ordered.map((cat, i) => ({
+    key: 'cat_' + cat,
+    cat,
+    label: categoryLabel(groupKey, cat),
+    short: cat === UNCLASSIFIED ? cat : (groupKey === 'network' ? cat : categoryLabel(groupKey, cat)),
+    accent: cat === UNCLASSIFIED ? '--decline' : SERIES_ACCENTS[i % SERIES_ACCENTS.length],
+  }));
+  // Fill zeros for categories with no schools in a year so lines don't break.
+  const rows = SCHOOLS.years.map(yr => {
+    const row = byYear[yr];
+    series.forEach(m => { if (row[m.key] == null) row[m.key] = 0; });
+    return row;
+  });
+  return (_schoolGroupCache[groupKey] = { rows, series });
+}
+
+function schoolGroupDef(groupKey, label, extra) {
+  // Plain object literal so `series` stays a lazy getter (data isn't loaded yet at definition time).
+  const def = {
+    label, kind: 'multi', totalField: 'total', filter: y => y.total > 0, allowChange: true, note: SCHOOL_GROUP_NOTE,
+    get series() { return buildSchoolGroup(groupKey).series; },
+    rows: () => buildSchoolGroup(groupKey).rows,
+  };
+  return Object.assign(def, extra || {});
+}
+
+GROUP_DEFS.governance = schoolGroupDef('governance', 'Governance');
+GROUP_DEFS.schooltype = schoolGroupDef('schooltype', 'School Type');
+// 20+ networks is too many lines to read at once, so Count/Share show one network at a
+// time (picked from a dropdown); % Change compares every network side by side.
+GROUP_DEFS.network = schoolGroupDef('network', 'Network', { pick: true });
+
+let currentGroup = 'all', currentMode = 'count', currentNetwork = null;
 
 // --------------------------- Hero stats -------------------------------
 function renderHeroStats() {
@@ -533,15 +707,44 @@ const GROUP_CHART_YEAR_START = '2016-2017';
 
 function renderGroupChart() {
   const def = GROUP_DEFS[currentGroup];
-  const years = SUM.years.filter(def.filter).filter(y => y.school_year >= GROUP_CHART_YEAR_START);
+  const years = (def.rows ? def.rows() : SUM.years).filter(def.filter).filter(y => y.school_year >= GROUP_CHART_YEAR_START);
+
+  const MODE_TITLE = { count: 'Enrollment by Year', share: 'Share of Enrollment by Year', change: 'Change from Prior Year' };
+  let titleLabel = def.label;
+  if (def.pick && currentMode !== 'change') {
+    const picked = def.series.find(s => s.cat === currentNetwork) || def.series[0];
+    if (picked) titleLabel = picked.label;
+  }
+  document.getElementById('group-title').textContent = `${titleLabel} \u00b7 ${MODE_TITLE[currentMode]}`;
+
+  const noteEl = document.getElementById('group-note');
+  noteEl.textContent = def.note || '';
+  noteEl.style.display = def.note ? '' : 'none';
+  syncNetworkPicker(def);
 
   const el = 'group-chart';
-  if (currentMode === 'change') {
+  if (def.pick && currentMode !== 'change') {
+    const m = def.series.find(s => s.cat === currentNetwork) || def.series[0];
+    const color = cssVar('--primary');
+    if (currentMode === 'share') {
+      Plotly.newPlot(el, [{
+        x: years.map(y => y.school_year), y: years.map(y => y[def.totalField] ? y[m.key] / y[def.totalField] : null),
+        type: 'bar', marker: { color },
+        hovertemplate: '%{x}<br>' + m.label + ': <b>%{y:.1%}</b> of CPS<extra></extra>',
+      }], baseLayout({ bargap: 0.15, yaxis: { tickformat: ',.0%', rangemode: 'tozero' } }), PLOTLY_CONFIG);
+    } else {
+      Plotly.newPlot(el, [{
+        x: years.map(y => y.school_year), y: years.map(y => y[m.key]),
+        type: 'scatter', mode: 'lines+markers', line: { color, width: 2, shape: 'spline' },
+        marker: { size: 6, color }, hovertemplate: '%{x}<br>' + m.label + ': <b>%{y:,}</b><extra></extra>',
+      }], baseLayout({ yaxis: { tickformat: ',', rangemode: 'tozero' } }), PLOTLY_CONFIG);
+    }
+  } else if (currentMode === 'change') {
     if (def.kind === 'multi') {
       const idx = years.length - 1;
       const cur = years[idx], pv = years[idx - 1];
-      const present = def.series.filter(m => cur[m.key] != null && pv[m.key] != null);
-      yoyBarChart(el, present.map(m => m.label), present.map(m => cur[m.key]), present.map(m => pv[m.key]));
+      const present = def.series.filter(m => cur[m.key] != null && pv[m.key] != null && (cur[m.key] || pv[m.key]));
+      yoyBarChart(el, present.map(m => m.short || m.label), present.map(m => cur[m.key]), present.map(m => pv[m.key]));
     } else if (def.kind === 'total+breakdown') {
       const keys = def.breakdown;
       const cur = years[years.length - 1], pv = years[years.length - 2];
@@ -617,6 +820,19 @@ function renderGroupChart() {
     rows = [...years].reverse();
   }
   renderTable('group-table', cols, rows, `cps-${currentGroup}-${currentMode}.csv`);
+}
+
+function syncNetworkPicker(def) {
+  const wrap = document.getElementById('network-pick-wrap');
+  const show = !!def.pick && currentMode !== 'change';
+  wrap.style.display = show ? '' : 'none';
+  if (!def.pick) return;
+  const sel = document.getElementById('network-pick');
+  if (!sel.options.length) {
+    const opts = def.series.filter(m => m.cat !== UNCLASSIFIED).map(m => ({ value: m.cat, label: m.label }));
+    if (!currentNetwork && opts.length) currentNetwork = opts[0].value;
+    fillSelect('network-pick', opts, currentNetwork, v => { currentNetwork = v; renderGroupChart(); });
+  }
 }
 
 function syncModeToggle() {
@@ -898,8 +1114,7 @@ function schoolTrend(sid) {
 function openSchool(sid) {
   sid = String(sid);
   location.hash = 'school=' + sid;
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'school'));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-school'));
+  activateTab('school');
   renderSchoolView(sid);
 }
 
@@ -1074,15 +1289,25 @@ function initSearch() {
 
 // --------------------------- Tabs ---------------------------------------
 const renderedTabs = new Set();
-document.getElementById('tabbar').addEventListener('click', e => {
-  const btn = e.target.closest('.tab-btn');
-  if (!btn) return;
-  const tab = btn.dataset.tab;
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+function activateTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+  if (tab === 'changing') {
+    // The chart is drawn while its tab is hidden, so resize it once visible.
+    const chart = document.getElementById('group-chart');
+    if (chart && chart.data) Plotly.Plots.resize(chart);
+  }
   if (tab === 'losing' && !renderedTabs.has('losing')) { renderDeclines(); renderedTabs.add('losing'); }
   else if (tab === 'losing' && declMap) { window.dispatchEvent(new Event('resize')); setTimeout(() => declMap.invalidateSize(), 50); }
+}
+document.getElementById('tabbar').addEventListener('click', e => {
+  const btn = e.target.closest('.tab-btn');
+  if (btn) activateTab(btn.dataset.tab);
 });
+document.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => {
+  activateTab(btn.dataset.goto);
+  if (btn.dataset.goto === 'school') document.getElementById('school-search').focus();
+}));
 
 window.addEventListener('hashchange', () => {
   const m = location.hash.match(/school=([^&]+)/);
@@ -1118,7 +1343,7 @@ Promise.all([
     `Last checked ${new Date(sum.last_built).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })} · ${sum.years.length} school years of district data · ${schools.years.length} years of school-level data`;
   const headerBadge = document.getElementById('header-badge');
   if (headerBadge) {
-    headerBadge.textContent = `Updated ${new Date(sum.last_built).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+    headerBadge.textContent = `Data through ${sum.years[sum.years.length - 1].school_year} \u00b7 Updated ${new Date(sum.last_built).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
     headerBadge.style.display = '';
   }
   document.getElementById('content').style.display = '';
